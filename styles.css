@@ -170,6 +170,31 @@ h1 {
     background: #b6f7c9;
 }
 
+.analyzed .upload-box {
+    padding: 18px 22px;
+}
+
+.analyzed .upload-box svg,
+.analyzed .upload-box p {
+    display: none;
+}
+
+.analyzed .upload-box h2 {
+    font-size: 1.15rem;
+    margin-bottom: 0;
+}
+
+.analyzed .file-name {
+    margin-top: 6px;
+    min-height: 0;
+}
+
+.analyzed .analyze-btn {
+    margin-top: 20px;
+    padding: 12px;
+    font-size: 1.05rem;
+}
+
 .analyze-btn {
     margin-top: 28px;
     width: 100%;
@@ -297,6 +322,7 @@ h1 {
 
 .results {
     margin-top: clamp(56px, 9vw, 104px);
+    scroll-margin-top: 24px;
 }
 
 .results.hidden {
@@ -342,6 +368,12 @@ h1 {
     font: inherit;
     font-weight: 600;
     cursor: pointer;
+}
+
+.note {
+    max-width: 44em;
+    margin: -8px 0 32px;
+    font-weight: 600;
 }
 
 .lists {

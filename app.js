@@ -25,6 +25,8 @@ const exportUpload = document.getElementById('exportUpload');
 const analyzeBtn = document.getElementById('analyzeBtn');
 const resultsSection = document.getElementById('results');
 const sortSelect = document.getElementById('sortSelect');
+const uploadTitle = document.getElementById('uploadTitle');
+const steps = document.getElementById('steps');
 
 exportFile.addEventListener('change', handleUpload);
 analyzeBtn.addEventListener('click', analyzeData);
@@ -39,7 +41,15 @@ function classifyFile(path) {
     return null;
 }
 
+function setAnalyzed(on) {
+    document.body.classList.toggle('analyzed', on);
+    uploadTitle.textContent = on ? 'Choose another file' : 'Drop your export here';
+    steps.open = !on;
+}
+
 function resetUpload(message) {
+    resultsSection.classList.add('hidden');
+    setAnalyzed(false);
     followersData = null;
     followingData = null;
     analyzeBtn.disabled = true;
@@ -93,6 +103,7 @@ async function handleUpload(event) {
         exportFileName.textContent = `Found ${followers.size} followers and ${following.size} following (${used.join(', ')})`;
         exportUpload.classList.add('has-file');
         analyzeBtn.disabled = false;
+        resultsSection.classList.add('hidden');
     } catch (error) {
         if (error instanceof SyntaxError) {
             resetUpload('Invalid JSON in your export. Make sure you chose JSON as the format.');
@@ -275,7 +286,8 @@ function analyzeData() {
     renderResults();
 
     resultsSection.classList.remove('hidden');
-    resultsSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    setAnalyzed(true);
+    resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function sortUsers(users) {
