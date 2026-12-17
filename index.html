@@ -4,98 +4,105 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Insta Audit</title>
-    <link rel="stylesheet" href="styles.css">
+    <meta name="theme-color" content="#DCD9F5">
+    <link rel="preload" href="fonts/bricolage-800.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
     <div class="container">
         <header>
-            <h1>
-                <svg class="logo" width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <rect x="2" y="2" width="28" height="28" rx="6" stroke="url(#gradient)" stroke-width="2.5"/>
-                    <circle cx="16" cy="16" r="6" stroke="url(#gradient)" stroke-width="2.5"/>
-                    <circle cx="24" cy="8" r="1.5" fill="url(#gradient)"/>
-                    <defs>
-                        <linearGradient id="gradient" x1="0" y1="0" x2="32" y2="32">
-                            <stop offset="0%" stop-color="#FD5949"/>
-                            <stop offset="50%" stop-color="#D6249F"/>
-                            <stop offset="100%" stop-color="#285AEB"/>
-                        </linearGradient>
-                    </defs>
-                </svg>
-                Insta Audit
-            </h1>
-            <p class="tagline">Find out who's not following you back</p>
+            <svg class="logo" width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <rect x="2" y="2" width="28" height="28" rx="6" stroke="currentColor" stroke-width="2.5"/>
+                <circle cx="16" cy="16" r="6" stroke="currentColor" stroke-width="2.5"/>
+                <circle cx="24" cy="8" r="1.5" fill="var(--flag)"/>
+            </svg>
+            <span class="wordmark">Insta Audit</span>
         </header>
 
-        <div class="instructions">
-            <details>
-                <summary>How to export your Instagram data</summary>
-                <ol>
-                    <li>Open Instagram on your phone or desktop</li>
-                    <li>Go to Settings → Meta Account → Your information and permissions</li>
-                    <li>Select Export your information, then Create export</li>
-                    <li>Choose your Instagram profile, then Export to device</li>
-                    <li>
-                        On the Confirm your export screen, change the defaults:
-                        <ul>
-                            <li>Customize information: Select only Connections → Followers and following (tick nothing else)</li>
-                            <li>Date range: All time</li>
-                            <li>Format: JSON (the default is HTML)</li>
-                        </ul>
-                    </li>
-                    <li>Click Start export and wait for the notification (usually takes a few minutes). The download link expires after four days</li>
-                    <li>Download the ZIP file</li>
-                    <li>Upload the ZIP file as-is (no need to extract it)</li>
-                </ol>
-            </details>
-        </div>
+        <main>
+            <section class="intro">
+                <h1 id="headline">Who doesn't follow you back?</h1>
+                <p class="tagline">Upload your Instagram export and get the list. Nothing leaves your browser.</p>
+            </section>
 
-        <div class="upload-section">
-            <div class="upload-card">
-                <div class="upload-box" id="exportUpload">
-                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                    <h3>Instagram export</h3>
-                    <p>Upload the ZIP file from Instagram</p>
-                    <input type="file" id="exportFile" accept=".zip,.json" multiple />
-                    <span class="file-name" id="exportFileName"></span>
+            <section class="workbench">
+                <div class="upload-col">
+                    <div class="upload-box" id="exportUpload">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <h2>Drop your export here</h2>
+                        <p>or click to choose the ZIP from Instagram</p>
+                        <input type="file" id="exportFile" accept=".zip,.json" multiple aria-label="Instagram export file" />
+                        <span class="file-name" id="exportFileName" aria-live="polite"></span>
+                    </div>
+
+                    <button id="analyzeBtn" class="analyze-btn" disabled>Analyze</button>
+                </div>
+
+                <aside class="instructions">
+                    <details open>
+                        <summary>How to export your data</summary>
+                        <ol>
+                            <li>Open Instagram on your phone or desktop</li>
+                            <li>Go to Settings → Meta Account → Your information and permissions</li>
+                            <li>Select Export your information, then Create export</li>
+                            <li>Choose your Instagram profile, then Export to device</li>
+                            <li>
+                                On the Confirm your export screen, change the defaults:
+                                <ul>
+                                    <li>Customize information: Select only Connections → Followers and following (tick nothing else)</li>
+                                    <li>Date range: All time</li>
+                                    <li>Format: JSON (the default is HTML)</li>
+                                </ul>
+                            </li>
+                            <li>Click Start export and wait for the notification (usually takes a few minutes). The download link expires after four days</li>
+                            <li>Download the ZIP file</li>
+                            <li>Upload the ZIP file as-is (no need to extract it)</li>
+                        </ol>
+                    </details>
+                </aside>
+            </section>
+
+            <div id="results" class="results hidden">
+                <div class="results-head">
+                    <p class="verdict" id="verdict" aria-live="polite"></p>
+                    <div class="sort-bar">
+                        <label for="sortSelect">Sort by</label>
+                        <select id="sortSelect">
+                            <option value="newest">Newest first</option>
+                            <option value="oldest">Oldest first</option>
+                            <option value="alpha">A–Z</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="lists">
+                    <section class="result-section flagged">
+                        <h2>
+                            <span class="count" id="notFollowingBackCount">0</span>
+                            <span class="list-title">Not following you back</span>
+                        </h2>
+                        <div id="notFollowingBackList" class="user-list"></div>
+                    </section>
+
+                    <section class="result-section">
+                        <h2>
+                            <span class="count" id="notFollowedBackCount">0</span>
+                            <span class="list-title">You're not following back</span>
+                        </h2>
+                        <div id="notFollowedBackList" class="user-list"></div>
+                    </section>
                 </div>
             </div>
-        </div>
-
-        <button id="analyzeBtn" class="analyze-btn" disabled>Analyze</button>
-
-        <div id="results" class="results hidden">
-            <div class="result-section">
-                <h2>
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                    Not Following You Back
-                    <span class="count" id="notFollowingBackCount">0</span>
-                </h2>
-                <div id="notFollowingBackList" class="user-list"></div>
-            </div>
-
-            <div class="result-section">
-                <h2>
-                    <svg width="24" height="24" viewBox="-2 -1 28 26" fill="none" stroke="currentColor">
-                        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M12.5 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM20 8v6M23 11h-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                    You're Not Following Back
-                    <span class="count" id="notFollowedBackCount">0</span>
-                </h2>
-                <div id="notFollowedBackList" class="user-list"></div>
-            </div>
-        </div>
+        </main>
 
         <footer>
             <p>Your data never leaves your browser. All processing happens locally.</p>
-            <a href="https://github.com/simon-ochs/insta-audit" target="_blank">View on GitHub</a>
+            <a href="https://github.com/simon-ochs/insta-audit" target="_blank" rel="noopener noreferrer">View on GitHub</a>
         </footer>
     </div>
 
-    <script src="app.js?v=2"></script>
+    <script src="app.js?v=5"></script>
 </body>
 </html>

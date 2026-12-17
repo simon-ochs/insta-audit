@@ -16,15 +16,21 @@ const debug = {
 
 let followersData = null;
 let followingData = null;
+let notFollowingBackList = [];
+let notFollowedBackList = [];
 
 const exportFile = document.getElementById('exportFile');
 const exportFileName = document.getElementById('exportFileName');
 const exportUpload = document.getElementById('exportUpload');
 const analyzeBtn = document.getElementById('analyzeBtn');
 const resultsSection = document.getElementById('results');
+const sortSelect = document.getElementById('sortSelect');
 
 exportFile.addEventListener('change', handleUpload);
 analyzeBtn.addEventListener('click', analyzeData);
+sortSelect.addEventListener('change', renderResults);
+['dragenter', 'dragover'].forEach(type => exportFile.addEventListener(type, () => exportUpload.classList.add('dragover')));
+['dragleave', 'drop'].forEach(type => exportFile.addEventListener(type, () => exportUpload.classList.remove('dragover')));
 
 function classifyFile(path) {
     const name = path.split('/').pop();
@@ -63,14 +69,16 @@ async function handleUpload(event) {
             }
         }
 
-        const followers = new Set();
-        const following = new Set();
+        const followers = new Map();
+        const following = new Map();
         const used = [];
 
         for (const entry of entries) {
             debug.log(`Parsing ${entry.type} from ${entry.name}`);
             const target = entry.type === FILE_TYPE.FOLLOWERS ? followers : following;
-            parseInstagramData(JSON.parse(entry.text), entry.type).forEach(u => target.add(u));
+            parseInstagramData(JSON.parse(entry.text), entry.type).forEach((ts, user) => {
+                if (!target.has(user)) target.set(user, ts);
+            });
             used.push(entry.name.split('/').pop());
         }
 
@@ -191,15 +199,16 @@ function showError(message) {
  *        { string_list_data: [{ value: "another_user", ... }], ... }
  *    ]}
  *
- * This function handles both formats and normalizes them into a Set of lowercase usernames
+ * This function handles both formats and normalizes them into a Map of lowercase
+ * username -> follow timestamp (Unix seconds, or null if missing)
  *
  * @param {Object} data - The parsed JSON data from Instagram export
  * @param {string} type - Either FILE_TYPE.FOLLOWERS or FILE_TYPE.FOLLOWING
- * @returns {Set<string>} Set of lowercase usernames
+ * @returns {Map<string, number|null>} Map of lowercase usernames to timestamps
  * @throws {Error} If data format is invalid or incompatible
  */
 function parseInstagramData(data, type) {
-    const usernames = new Set();
+    const usernames = new Map();
 
     if (!data || typeof data !== 'object') {
         throw new Error('Invalid data format. Expected a JSON object.');
@@ -222,14 +231,14 @@ function parseInstagramData(data, type) {
             // Format 1: Username in 'title' field (following.json)
             // Example: { title: "username", href: "...", ... }
             if (item.title && item.title.trim() !== '') {
-                usernames.add(item.title.toLowerCase());
+                usernames.set(item.title.toLowerCase(), item.string_list_data?.[0]?.timestamp ?? null);
             }
             // Format 2: Username in string_list_data[].value (followers.json)
             // Example: { string_list_data: [{ value: "username", ... }], ... }
             else if (item.string_list_data && Array.isArray(item.string_list_data)) {
                 item.string_list_data.forEach(user => {
                     if (user.value && typeof user.value === 'string') {
-                        usernames.add(user.value.toLowerCase());
+                        usernames.set(user.value.toLowerCase(), user.timestamp ?? null);
                     }
                 });
             }
@@ -251,72 +260,92 @@ function analyzeData() {
     debug.log('Followers:', followersData.size);
     debug.log('Following:', followingData.size);
 
-    const notFollowingBack = [...followingData].filter(user => !followersData.has(user));
-    const notFollowedBack = [...followersData].filter(user => !followingData.has(user));
+    const notFollowingBack = [...followingData]
+        .filter(([user]) => !followersData.has(user))
+        .map(([username, timestamp]) => ({ username, timestamp }));
+    const notFollowedBack = [...followersData]
+        .filter(([user]) => !followingData.has(user))
+        .map(([username, timestamp]) => ({ username, timestamp }));
 
     debug.log('Not following you back:', notFollowingBack.length);
     debug.log('You not following back:', notFollowedBack.length);
 
-    displayResults(notFollowingBack, notFollowedBack);
+    notFollowingBackList = notFollowingBack;
+    notFollowedBackList = notFollowedBack;
+    renderResults();
 
     resultsSection.classList.remove('hidden');
     resultsSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
-function displayResults(notFollowingBack, notFollowedBack) {
-    const notFollowingBackList = document.getElementById('notFollowingBackList');
-    const notFollowedBackList = document.getElementById('notFollowedBackList');
-    const notFollowingBackCount = document.getElementById('notFollowingBackCount');
-    const notFollowedBackCount = document.getElementById('notFollowedBackCount');
-
-    notFollowingBackCount.textContent = notFollowingBack.length;
-    notFollowedBackCount.textContent = notFollowedBack.length;
-
-    notFollowingBackList.innerHTML = '';
-    if (notFollowingBack.length === 0) {
-        notFollowingBackList.innerHTML = '<p class="empty-state">Everyone you follow follows you back! 🎉</p>';
-    } else {
-        notFollowingBack.sort().forEach(username => {
-            notFollowingBackList.appendChild(createUserItem(username));
-        });
-    }
-
-    notFollowedBackList.innerHTML = '';
-    if (notFollowedBack.length === 0) {
-        notFollowedBackList.innerHTML = '<p class="empty-state">You follow everyone back! ✨</p>';
-    } else {
-        notFollowedBack.sort().forEach(username => {
-            notFollowedBackList.appendChild(createUserItem(username));
-        });
-    }
+function sortUsers(users) {
+    const mode = sortSelect.value;
+    const byName = (a, b) => a.username.localeCompare(b.username);
+    const byDate = dir => (a, b) => {
+        if (a.timestamp == null || b.timestamp == null) {
+            return (a.timestamp == null) - (b.timestamp == null) || byName(a, b);
+        }
+        return dir * (a.timestamp - b.timestamp) || byName(a, b);
+    };
+    const compare = { newest: byDate(-1), oldest: byDate(1), alpha: byName }[mode] || byName;
+    return [...users].sort(compare);
 }
 
-function createUserItem(username) {
-    const div = document.createElement('div');
-    div.className = 'user-item';
+function formatDate(timestamp) {
+    return new Date(timestamp * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+}
 
-    const avatar = document.createElement('div');
-    avatar.className = 'user-avatar';
-    avatar.textContent = username.charAt(0).toUpperCase();
+function renderVerdict() {
+    const n = notFollowingBackList.length;
+    const verdict = document.getElementById('verdict');
+    verdict.classList.toggle('clear', n === 0);
+    verdict.textContent = n === 0
+        ? 'Everyone you follow follows you back.'
+        : `${n} ${n === 1 ? 'account you follow doesn\'t' : 'accounts you follow don\'t'} follow you back.`;
+}
 
-    const userInfo = document.createElement('div');
-    userInfo.className = 'user-info';
+function renderResults() {
+    renderVerdict();
+    renderList('notFollowingBackList', 'notFollowingBackCount', notFollowingBackList,
+        'You followed', 'Nobody to unfollow.');
+    renderList('notFollowedBackList', 'notFollowedBackCount', notFollowedBackList,
+        'Followed you', 'You follow everyone who follows you.');
+}
 
-    const usernameDiv = document.createElement('div');
-    usernameDiv.className = 'username';
-    usernameDiv.textContent = username;
+function renderList(listId, countId, users, datePrefix, emptyMessage) {
+    const list = document.getElementById(listId);
+    document.getElementById(countId).textContent = users.length;
 
-    const link = document.createElement('a');
-    link.className = 'profile-link';
-    link.href = `https://www.instagram.com/${username}`;
-    link.target = '_blank';
-    link.textContent = 'View Profile';
+    list.innerHTML = '';
+    if (users.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'empty-state';
+        empty.textContent = emptyMessage;
+        list.appendChild(empty);
+        return;
+    }
+    sortUsers(users).forEach(user => list.appendChild(createUserItem(user, datePrefix)));
+}
 
-    userInfo.appendChild(usernameDiv);
-    userInfo.appendChild(link);
+function createUserItem({ username, timestamp }, datePrefix) {
+    const row = document.createElement('a');
+    row.className = 'user-item';
+    row.href = `https://www.instagram.com/${encodeURIComponent(username)}`;
+    row.target = '_blank';
+    row.rel = 'noopener noreferrer';
 
-    div.appendChild(avatar);
-    div.appendChild(userInfo);
+    const name = document.createElement('span');
+    name.className = 'username';
+    name.textContent = username;
+    row.appendChild(name);
 
-    return div;
+    if (timestamp != null) {
+        const date = document.createElement('span');
+        date.className = 'user-date';
+        date.textContent = formatDate(timestamp);
+        date.title = `${datePrefix} ${formatDate(timestamp)}`;
+        row.appendChild(date);
+    }
+
+    return row;
 }
