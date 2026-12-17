@@ -170,6 +170,18 @@ h1 {
     background: #b6f7c9;
 }
 
+.analyze-btn small {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0;
+}
+
+.analyzed .analyze-btn small {
+    display: none;
+}
+
 .analyzed .upload-box {
     padding: 18px 22px;
 }
