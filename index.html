@@ -46,34 +46,22 @@
                         </ul>
                     </li>
                     <li>Click Start export and wait for the download link (usually takes a few minutes). You'll receive an email when it's ready</li>
-                    <li>Download and extract the ZIP file</li>
-                    <li>Upload <code>followers_1.json</code> and <code>following.json</code> from the extracted folder</li>
+                    <li>Download the ZIP file</li>
+                    <li>Upload the ZIP file as-is (no need to extract it)</li>
                 </ol>
             </details>
         </div>
 
         <div class="upload-section">
             <div class="upload-card">
-                <div class="upload-box" id="followersUpload">
+                <div class="upload-box" id="exportUpload">
                     <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
-                    <h3>Followers</h3>
-                    <p>Upload followers.json</p>
-                    <input type="file" id="followersFile" accept=".json" />
-                    <span class="file-name" id="followersFileName"></span>
-                </div>
-            </div>
-
-            <div class="upload-card">
-                <div class="upload-box" id="followingUpload">
-                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                    <h3>Following</h3>
-                    <p>Upload following.json</p>
-                    <input type="file" id="followingFile" accept=".json" />
-                    <span class="file-name" id="followingFileName"></span>
+                    <h3>Instagram export</h3>
+                    <p>Upload the ZIP file from Instagram</p>
+                    <input type="file" id="exportFile" accept=".zip,.json" multiple />
+                    <span class="file-name" id="exportFileName"></span>
                 </div>
             </div>
         </div>
